@@ -1,0 +1,64 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+  - /etc/prometheus/alerts.snmp.yml
+
+scrape_configs:
+  # Your collector: service status, response time, open ports.
+  - job_name: netwatch
+    static_configs:
+      - targets: ["collector:9101"]
+
+  # Blackbox exporter, HTTP probe of the web service (cross-check for the collector).
+  - job_name: blackbox_http
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    static_configs:
+      - targets: ["http://web/"]
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox:9115
+
+  # Blackbox exporter, TCP probes of SSH and the database.
+  - job_name: blackbox_tcp
+    metrics_path: /probe
+    params:
+      module: [tcp_connect]
+    static_configs:
+      - targets: ["ssh:2222", "db:5432"]
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox:9115
+
+  - job_name: netwatch_switch
+    static_configs:
+      - targets: ["host.docker.internal:9101"]
+
+  - job_name: snmp_switch
+    scrape_interval: 15s
+    scrape_timeout: 10s
+    metrics_path: /snmp
+    params:
+      auth: [public_v2]
+      module: [if_mib]
+    static_configs:
+      - targets: ["192.168.10.2"]
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: snmp:9116

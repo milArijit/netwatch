@@ -1,0 +1,37 @@
+# Alert rules for the SNMP-polled switch.
+#
+# The `for` durations below deliberately match the rules in alerts.yml: 30 seconds,
+# the same as ServiceDown. That is the experimental control. Chapter 5 shows that the
+# `for` clause is the dominant term in alert delay, so holding it constant is what
+# makes the SNMP path and the active-probe path comparable. Any difference in alert
+# delay between them is then down to the collection mechanism alone.
+#
+# Note this differs from the community default for SnmpInterfaceDown, which uses
+# `for: 2m`. That value is sensible in production, where a two-minute hold-down
+# suppresses flapping links, but it would swamp the measurement being made here.
+
+groups:
+  - name: netwatch-snmp
+    rules:
+      # An interface that has lost its link while still administratively enabled.
+      # ifOperStatus 2 = down, ifAdminStatus 1 = up. A port that has been shut down
+      # on purpose has ifAdminStatus 2 and so does not match: this rule fires for
+      # link failures, not for configuration changes.
+      - alert: InterfaceDown
+        expr: (ifOperStatus{job="snmp_switch"} == 2)
+          and on(instance, job, ifIndex) (ifAdminStatus{job="snmp_switch"} == 1)
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Interface {{ $labels.ifIndex }} on {{ $labels.instance }} is down while still enabled"
+
+      # SNMP polling itself has stopped working: the device is unreachable, SNMP is
+      # disabled, or the community string is wrong. The equivalent of CollectorStalled.
+      - alert: SnmpTargetDown
+        expr: up{job="snmp_switch"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "SNMP polling of {{ $labels.instance }} is failing"

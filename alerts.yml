@@ -1,0 +1,34 @@
+groups:
+  - name: netwatch
+    rules:
+      - alert: ServiceDown
+        expr: netwatch_service_up == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.service }} on {{ $labels.target }} is down"
+
+      - alert: ServiceSlow
+        expr: netwatch_service_response_seconds > 0.5
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.service }} on {{ $labels.target }} is slow ({{ $value | humanize }}s)"
+
+      - alert: UnexpectedOpenPort
+        expr: netwatch_unexpected_open_port == 1
+        for: 15s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Unexpected open port {{ $labels.port }} on {{ $labels.target }}"
+
+      - alert: CollectorStalled
+        expr: time() - netwatch_last_scan_timestamp_seconds > 60
+        for: 15s
+        labels:
+          severity: warning
+        annotations:
+          summary: "NetWatch has not finished a scan of {{ $labels.target }} for over a minute"
