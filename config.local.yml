@@ -1,0 +1,16 @@
+# NetWatch config for running on your own computer with no Docker.
+# Start a demo "web service" first:   python -m http.server 8000
+# Then:  python collector.py --config config.local.yml --once
+
+listen_port: 9101
+scan_interval_seconds: 10
+connect_timeout_seconds: 0.5
+scan_concurrency: 200
+
+targets:
+  - name: localhost
+    host: 127.0.0.1
+    services:
+      - {name: demo-web, port: 8000, kind: http, path: /}
+    allowed_ports: [8000, 9101]   # 9101 is NetWatch's own metrics port
+    scan_ports: "1-1024,3000,5000,8000-8100,9090,9100-9101"

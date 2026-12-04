@@ -1,0 +1,30 @@
+# NetWatch config for the Docker lab (docker-compose.yml).
+# Host names are the compose service names; Docker's internal DNS resolves them
+# to private 172.x addresses, which is what the safety guard requires.
+
+listen_port: 9101              # where Prometheus scrapes /metrics
+scan_interval_seconds: 15      # how often to run all checks and the port scan
+connect_timeout_seconds: 1.0   # a check or port probe slower than this counts as failed
+scan_concurrency: 200          # how many port probes run at once
+
+targets:
+  - name: web
+    host: web
+    services:
+      - {name: http, port: 80, kind: http, path: /}
+    allowed_ports: [80]        # anything else open on this host is "unexpected"
+
+  - name: ssh
+    host: ssh
+    services:
+      - {name: ssh, port: 2222, kind: tcp}
+    allowed_ports: [2222]
+
+  - name: db
+    host: db
+    services:
+      - {name: postgres, port: 5432, kind: tcp}
+    allowed_ports: [5432]
+
+# Optional per target: scan_ports: "1-1024,2222,8000-8100"
+# Default scan list: 1-1024,2222,3306,5432,6379,8000-8100,8443,9000-9100

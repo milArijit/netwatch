@@ -1,0 +1,12 @@
+listen_port: 9101
+scan_interval_seconds: 15
+connect_timeout_seconds: 1.0
+scan_concurrency: 5
+
+targets:
+  - name: switch
+    host: 192.168.10.2
+    services:
+      - {name: http, port: 80, kind: tcp}
+    allowed_ports: [22, 80, 443]
+    scan_ports: "20-25,53,80,443,8080"
